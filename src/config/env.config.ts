@@ -2,9 +2,22 @@ import { log } from "@acdh-oeaw/lib";
 import { createEnv, ValidationError } from "@acdh-oeaw/validate-env/astro";
 import * as v from "valibot";
 
-const environment = import.meta.env.SSR
-	? Object.assign({}, process.env, import.meta.env)
-	: import.meta.env;
+/**
+ * Public variables are inlined at build time by `astro.config.ts`, and private variables are read from
+ * `process.env` at runtime.
+ *
+ * Do not use the env object which `vite` provides on `import.meta` in this file: `astro` inlines the
+ * values of private variables as well, and even mentioning it in a comment is enough to trigger that.
+ */
+function getEnvironment(): Record<string, unknown> {
+	/** Not defined when this file is not processed by `vite`. */
+	const publicEnv = typeof __PUBLIC_ENV__ === "undefined" ? {} : __PUBLIC_ENV__;
+	const isServer = typeof document === "undefined";
+
+	return isServer ? { ...process.env, ...publicEnv } : { ...publicEnv };
+}
+
+const environment = getEnvironment();
 
 function parse<TSchema extends v.GenericSchema>(
 	schema: TSchema,
